@@ -9,7 +9,7 @@ export const createPayment = async (paymentData) => {
 };
 
 export const verifyPayment = async (reference) => {
-  return await api(`/payments/${reference}`, {
-    method: "PATCH",
+  return await api(`/payments/${reference}/verify`, {
+    method: "POST",
   });
 };
