@@ -16,6 +16,7 @@ import Communities from "./pages/management/Communities";
 import Users from "./pages/management/Users";
 import Settings from "./pages/Settings";
 import Incidents from "./pages/Incidents";
+import PaymentCallback from "./pages/PaymentCallback";
 
 function App() {
   return (
@@ -28,6 +29,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route path="/dashboard" element={<DashboardRouter />} />
+            <Route path="/payment/callback" element={<PaymentCallback />} />
             <Route path="/contacts" element={<EmergencyContacts />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/emergency" element={<Emergency />} />

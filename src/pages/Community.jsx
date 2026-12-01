@@ -39,6 +39,14 @@ const Community = () => {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentError, setPaymentError] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
+  const [subscriptionPaymentMethod, setSubscriptionPaymentMethod] =
+    useState("WALLET");
+
+  const [communitySmsPaymentMethod, setCommunitySmsPaymentMethod] =
+    useState("WALLET");
+
+  const [personalSmsPaymentMethod, setPersonalSmsPaymentMethod] =
+    useState("WALLET");
 
   const [subscriptionPlans, setSubscriptionPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -68,19 +76,18 @@ const Community = () => {
   const [myWalletLoading, setMyWalletLoading] = useState(true);
   const [myWalletError, setMyWalletError] = useState("");
 
-// Personal wallet funding state
-const [personalWalletFundingAmount, setPersonalWalletFundingAmount] =
-  useState("");
+  // Personal wallet funding state
+  const [personalWalletFundingAmount, setPersonalWalletFundingAmount] =
+    useState("");
 
-const [personalWalletFundingLoading, setPersonalWalletFundingLoading] =
-  useState(false);
+  const [personalWalletFundingLoading, setPersonalWalletFundingLoading] =
+    useState(false);
 
-const [personalWalletFundingError, setPersonalWalletFundingError] =
-  useState("");
+  const [personalWalletFundingError, setPersonalWalletFundingError] =
+    useState("");
 
-const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
-  useState("");
-
+  const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
+    useState("");
 
   const [invites, setInvites] = useState([]);
   const [invitesLoading, setInvitesLoading] = useState(true);
@@ -361,7 +368,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
       setPaymentMessage("");
 
       const response = await createPayment({
-        paymentMethod: "WALLET",
+        paymentMethod: subscriptionPaymentMethod,
         purpose: "COMMUNITY_SUBSCRIPTION",
         subscriptionPlanId: selectedPlan.id,
         ownership: "COMMUNITY",
@@ -369,6 +376,14 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
 
       console.log("Subscription payment response:", response);
 
+      if (subscriptionPaymentMethod !== "WALLET") {
+        if (!response.data?.authorizationUrl) {
+          throw new Error("Paystack checkout URL was not returned.");
+        }
+
+        window.location.href = response.data.authorizationUrl;
+        return;
+      }
       setPaymentMessage(response.message);
 
       const walletResponse = await getCommunityWalletBalance();
@@ -398,7 +413,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
       setPaymentMessage("");
 
       const response = await createPayment({
-        paymentMethod: "WALLET",
+        paymentMethod: communitySmsPaymentMethod,
         purpose: "SMS_BUNDLE",
         smsBundleId: selectedSmsBundle.id,
         ownership: "COMMUNITY",
@@ -406,6 +421,14 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
 
       console.log("Payment response:", response);
 
+      if (communitySmsPaymentMethod !== "WALLET") {
+        if (!response.data?.authorizationUrl) {
+          throw new Error("Paystack checkout URL was not returned.");
+        }
+
+        window.location.href = response.data.authorizationUrl;
+        return;
+      }
       setPaymentMessage(response.message);
 
       const walletResponse = await getCommunityWalletBalance();
@@ -434,11 +457,20 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
       setPersonalSmsPaymentMessage("");
 
       const response = await createPayment({
-        paymentMethod: "WALLET",
+        paymentMethod: personalSmsPaymentMethod,
         purpose: "SMS_BUNDLE",
         smsBundleId: selectedPersonalSmsBundle.id,
         ownership: "USER",
       });
+
+      if (personalSmsPaymentMethod !== "WALLET") {
+        if (!response.data?.authorizationUrl) {
+          throw new Error("Paystack checkout URL was not returned.");
+        }
+
+        window.location.href = response.data.authorizationUrl;
+        return;
+      }
 
       setPersonalSmsPaymentMessage(response.message);
 
@@ -1044,7 +1076,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
           <button
             type="submit"
             disabled={inviteCreating}
-           className="w-full bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
+            className="w-full bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed sm:w-auto"
           >
             {inviteCreating ? "Creating Invite..." : "Create Invite"}
           </button>
@@ -1262,6 +1294,22 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
 
           {selectedPlan && (
             <div className="mt-6 border-t pt-6">
+              <div className="mb-5 max-w-sm">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Payment Method
+                </label>
+
+                <select
+                  value={subscriptionPaymentMethod}
+                  onChange={(e) => setSubscriptionPaymentMethod(e.target.value)}
+                  disabled={paymentLoading}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="WALLET">Wallet</option>
+                  <option value="CARD">Debit/Credit Card</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+              </div>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                   <p className="text-sm text-gray-500">Selected plan</p>
@@ -1275,7 +1323,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
                   </p>
                 </div>
 
-               <div className="flex flex-col gap-3 sm:flex-row">
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <button
                     type="button"
                     onClick={() => setSelectedPlan(null)}
@@ -1440,6 +1488,22 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
           </div>
           {selectedSmsBundle && (
             <div className="mt-6 border-t pt-6">
+              <div className="mb-5 max-w-sm">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Payment Method
+                </label>
+
+                <select
+                  value={communitySmsPaymentMethod}
+                  onChange={(e) => setCommunitySmsPaymentMethod(e.target.value)}
+                  disabled={paymentLoading}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="WALLET">Wallet</option>
+                  <option value="CARD">Debit/Credit Card</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+              </div>
               <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                   <p className="text-sm text-gray-500">Selected bundle</p>
@@ -1494,9 +1558,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
                 Personal Wallet
               </h3>
 
-              <p className="text-sm text-gray-500 mt-1">
-                Your personal funds
-              </p>
+              <p className="text-sm text-gray-500 mt-1">Your personal funds</p>
             </div>
 
             <span className="text-3xl">👤</span>
@@ -1504,9 +1566,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
 
           <div className="mt-8">
             {myWalletLoading ? (
-              <p className="text-sm text-gray-500">
-                Loading wallet balance...
-              </p>
+              <p className="text-sm text-gray-500">Loading wallet balance...</p>
             ) : myWalletError ? (
               <p className="text-sm text-red-600">{myWalletError}</p>
             ) : (
@@ -1620,6 +1680,22 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
           {/* Selected bundle and purchase actions */}
           {selectedPersonalSmsBundle && (
             <div className="mt-6 border-t pt-6">
+              <div className="mb-5 max-w-sm">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Payment Method
+                </label>
+
+                <select
+                  value={personalSmsPaymentMethod}
+                  onChange={(e) => setPersonalSmsPaymentMethod(e.target.value)}
+                  disabled={personalSmsPaymentLoading}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="WALLET">Wallet</option>
+                  <option value="CARD">Debit/Credit Card</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+              </div>
               <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                 <div>
                   <p className="text-sm text-gray-500">Selected bundle</p>
@@ -1747,7 +1823,7 @@ const [personalWalletFundingMessage, setPersonalWalletFundingMessage] =
           </p>
         ) : (
           <div className="mt-6 overflow-x-auto">
-           <table className="w-full min-w-[640px] text-left">
+            <table className="w-full min-w-[640px] text-left">
               <thead>
                 <tr className="border-b text-sm text-gray-500">
                   <th className="pb-3 font-medium">Type</th>
