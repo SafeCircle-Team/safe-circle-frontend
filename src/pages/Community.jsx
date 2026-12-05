@@ -1,9 +1,12 @@
 import { getSubscriptionPlans } from "../services/subscriptionPlanService";
-import { createPayment } from "../services/paymentService";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { getCommunity, getCommunityUsers } from "../services/communityService";
+import {
+  createPayment,
+  createWalletFundingPayment,
+} from "../services/paymentService";
 import {
   getCommunityResponders,
   createCommunityResponder,
@@ -47,6 +50,8 @@ const Community = () => {
 
   const [personalSmsPaymentMethod, setPersonalSmsPaymentMethod] =
     useState("WALLET");
+  const [personalWalletFundingMethod, setPersonalWalletFundingMethod] =
+    useState("CARD");
 
   const [subscriptionPlans, setSubscriptionPlans] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
@@ -61,6 +66,16 @@ const Community = () => {
   const [smsBundlesLoading, setSmsBundlesLoading] = useState(true);
   const [selectedSmsBundle, setSelectedSmsBundle] = useState("");
   const [smsBundlesError, setSmsBundlesError] = useState(null);
+  // Filter SMS bundles by purchase category
+  const communitySmsBundles = smsBundles.filter(
+    (bundle) =>
+      bundle.bundleType === "COMMUNITY" || bundle.bundleType === "BOTH",
+  );
+
+  const personalSmsBundles = smsBundles.filter(
+    (bundle) =>
+      bundle.bundleType === "PERSONAL" || bundle.bundleType === "BOTH",
+  );
 
   // Personal SMS balance state
   const [mySmsBalance, setMySmsBalance] = useState(null);
@@ -71,12 +86,24 @@ const Community = () => {
   const [walletLoading, setWalletLoading] = useState(true);
   const [walletError, setWalletError] = useState("");
 
+  // Community wallet funding state
+  const [showCommunityWalletFunding, setShowCommunityWalletFunding] =
+    useState(false);
+  const [communityWalletFundingAmount, setCommunityWalletFundingAmount] =
+    useState("");
+  const [communityWalletFundingLoading, setCommunityWalletFundingLoading] =
+    useState(false);
+  const [communityWalletFundingError, setCommunityWalletFundingError] =
+    useState("");
+
   // Personal wallet state
   const [myWallet, setMyWallet] = useState(null);
   const [myWalletLoading, setMyWalletLoading] = useState(true);
   const [myWalletError, setMyWalletError] = useState("");
 
   // Personal wallet funding state
+  const [showPersonalWalletFunding, setShowPersonalWalletFunding] =
+    useState(false);
   const [personalWalletFundingAmount, setPersonalWalletFundingAmount] =
     useState("");
 
@@ -489,6 +516,71 @@ const Community = () => {
       );
     } finally {
       setPersonalSmsPaymentLoading(false);
+    }
+  };
+
+  const handleFundPersonalWallet = async () => {
+    const amount = Number(personalWalletFundingAmount);
+
+    if (!amount || amount < 100) {
+      setPersonalWalletFundingError("Please enter an amount of at least ₦100.");
+      return;
+    }
+
+    try {
+      setPersonalWalletFundingLoading(true);
+      setPersonalWalletFundingError("");
+      setPersonalWalletFundingMessage("");
+
+      const response = await createWalletFundingPayment({
+        amount,
+        paymentMethod: personalWalletFundingMethod,
+        ownership: "USER",
+      });
+
+      if (!response.data?.authorizationUrl) {
+        throw new Error("Paystack checkout URL was not returned.");
+      }
+
+      window.location.href = response.data.authorizationUrl;
+    } catch (error) {
+      setPersonalWalletFundingError(
+        error.message || "Failed to initialize wallet funding.",
+      );
+      setPersonalWalletFundingLoading(false);
+    }
+  };
+
+  const handleFundCommunityWallet = async () => {
+    const amount = Number(communityWalletFundingAmount);
+
+    if (!amount || amount < 100) {
+      setCommunityWalletFundingError(
+        "Please enter an amount of at least ₦100.",
+      );
+      return;
+    }
+
+    try {
+      setCommunityWalletFundingLoading(true);
+      setCommunityWalletFundingError("");
+
+      const response = await createWalletFundingPayment({
+        amount,
+        paymentMethod: "CARD",
+        ownership: "COMMUNITY",
+      });
+
+      if (!response.data?.authorizationUrl) {
+        throw new Error("Paystack checkout URL was not returned.");
+      }
+
+      window.location.href = response.data.authorizationUrl;
+    } catch (error) {
+      setCommunityWalletFundingError(
+        error.message || "Failed to initialize community wallet funding.",
+      );
+      setCommunityWalletFundingLoading(false);
     }
   };
 
@@ -1405,10 +1497,65 @@ const Community = () => {
           <div className="mt-8 border-t pt-5">
             <button
               type="button"
+              onClick={() => {
+                setShowCommunityWalletFunding((current) => !current);
+                setCommunityWalletFundingError("");
+              }}
               className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Fund Community Wallet
+              {showCommunityWalletFunding
+                ? "Cancel Funding"
+                : "Fund Community Wallet"}
             </button>
+
+            {showCommunityWalletFunding && (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  handleFundCommunityWallet();
+                }}
+                className="mt-5 space-y-4"
+              >
+                <div>
+                  <label
+                    htmlFor="communityWalletFundingAmount"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Amount (₦)
+                  </label>
+
+                  <input
+                    id="communityWalletFundingAmount"
+                    type="number"
+                    min="100"
+                    step="100"
+                    value={communityWalletFundingAmount}
+                    onChange={(event) =>
+                      setCommunityWalletFundingAmount(event.target.value)
+                    }
+                    placeholder="Enter amount"
+                    required
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                {communityWalletFundingError && (
+                  <p className="text-sm text-red-600">
+                    {communityWalletFundingError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={communityWalletFundingLoading}
+                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {communityWalletFundingLoading
+                    ? "Initializing Payment..."
+                    : "Continue to Payment"}
+                </button>
+              </form>
+            )}
           </div>
         </div>
 
@@ -1455,7 +1602,7 @@ const Community = () => {
               <p className="text-sm text-red-600">{smsBundlesError}</p>
             ) : (
               <div className="grid grid-cols-1 min-[400px]:grid-cols-2 lg:grid-cols-4 gap-3">
-                {smsBundles.map((bundle) => (
+                {communitySmsBundles.map((bundle) => (
                   <button
                     key={bundle.id}
                     type="button"
@@ -1585,15 +1732,96 @@ const Community = () => {
           <div className="mt-8 border-t pt-5">
             <button
               type="button"
-              onClick={() => setShowPersonalWalletFunding(true)}
-              className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+              onClick={() => {
+                setShowPersonalWalletFunding(!showPersonalWalletFunding);
+                setPersonalWalletFundingError("");
+                setPersonalWalletFundingMessage("");
+              }}
+              className="w-full rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-              Fund Personal Wallet
+              {showPersonalWalletFunding
+                ? "Cancel Funding"
+                : "Fund Personal Wallet"}
             </button>
           </div>
+
+          {showPersonalWalletFunding && (
+            <div className="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <h4 className="font-semibold text-gray-900">
+                Add Funds to Personal Wallet
+              </h4>
+
+              <div className="mt-4">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Amount (₦)
+                </label>
+                <input
+                  type="number"
+                  min="100"
+                  value={personalWalletFundingAmount}
+                  onChange={(e) =>
+                    setPersonalWalletFundingAmount(e.target.value)
+                  }
+                  placeholder="Enter amount"
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                />
+              </div>
+
+              <div className="mt-4">
+                <label className="mb-1 block text-sm font-medium text-gray-700">
+                  Payment Method
+                </label>
+                <select
+                  value={personalWalletFundingMethod}
+                  onChange={(e) =>
+                    setPersonalWalletFundingMethod(e.target.value)
+                  }
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2"
+                >
+                  <option value="CARD">Card</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                </select>
+              </div>
+
+              {personalWalletFundingError && (
+                <p className="mt-3 text-sm text-red-600">
+                  {personalWalletFundingError}
+                </p>
+              )}
+
+              {personalWalletFundingMessage && (
+                <p className="mt-3 text-sm text-green-600">
+                  {personalWalletFundingMessage}
+                </p>
+              )}
+
+              <div className="mt-4 flex gap-3">
+                <button
+                  type="button"
+                  onClick={handleFundPersonalWallet}
+                  disabled={personalWalletFundingLoading}
+                  className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {personalWalletFundingLoading
+                    ? "Initializing..."
+                    : "Continue to Payment"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPersonalWalletFunding(false)}
+                  disabled={personalWalletFundingLoading}
+                  className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-white"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Personal SMS Card */}
+
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
           {/* Card heading */}
           <div className="mb-4 flex items-center justify-between">
@@ -1641,7 +1869,7 @@ const Community = () => {
               <p className="text-sm text-red-600">{smsBundlesError}</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 lg:grid-cols-4">
-                {smsBundles.map((bundle) => (
+                {personalSmsBundles.map((bundle) => (
                   <button
                     key={bundle.id}
                     type="button"
