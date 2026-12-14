@@ -8,6 +8,7 @@ const EmergencyForm = ({ onEmergencyCreated }) => {
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [familyContacts, setFamilyContacts] = useState([]);
   const [communityResponders, setCommunityResponders] = useState([]);
   const [recipientFamilyContactIds, setRecipientFamilyContactIds] = useState(
@@ -37,10 +38,14 @@ const EmergencyForm = ({ onEmergencyCreated }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (submitting) return;
+
     if (!emergencyType) {
       setError("Please select emergency type");
       return;
     }
+    setError("");
+    setSubmitting(true);
 
     // if (recipientCommunityResponderIds.length < 2) {
     //   setError("Please select at least two community responders.");
@@ -63,6 +68,8 @@ const EmergencyForm = ({ onEmergencyCreated }) => {
       setEmergencyPin("");
     } catch (error) {
       setError(error.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -255,9 +262,10 @@ const EmergencyForm = ({ onEmergencyCreated }) => {
         </div>
         <button
           type="submit"
-          className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+          disabled={submitting}
+          className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Report Emergency
+          {submitting ? "Reporting..." : "Report Emergency"}
         </button>
       </div>
     </form>
