@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { verifyPayment } from "../services/paymentService";
@@ -31,12 +30,17 @@ const PaymentCallback = () => {
       try {
         const response = await verifyPayment(reference);
 
+        if (!response.success) {
+          throw new Error(response.message || "Payment verification failed.");
+        }
+
         setSuccess(true);
         setMessage(response.message || "Payment verified successfully.");
       } catch (error) {
         setSuccess(false);
         setMessage(
-          error.message || "Payment verification failed. Please contact support.",
+          error.message ||
+            "Payment verification failed. Please contact support.",
         );
       } finally {
         setLoading(false);
@@ -70,9 +74,7 @@ const PaymentCallback = () => {
                   : "bg-red-100 text-red-600"
               }`}
             >
-              <span className="text-2xl">
-                {success ? "✓" : "!"}
-              </span>
+              <span className="text-2xl">{success ? "✓" : "!"}</span>
             </div>
 
             <h2 className="text-xl font-semibold text-gray-900">

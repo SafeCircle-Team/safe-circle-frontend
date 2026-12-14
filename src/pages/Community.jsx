@@ -95,6 +95,8 @@ const Community = () => {
     useState(false);
   const [communityWalletFundingError, setCommunityWalletFundingError] =
     useState("");
+  const [communityWalletFundingMethod, setCommunityWalletFundingMethod] =
+    useState("CARD");
 
   // Personal wallet state
   const [myWallet, setMyWallet] = useState(null);
@@ -567,7 +569,7 @@ const Community = () => {
 
       const response = await createWalletFundingPayment({
         amount,
-        paymentMethod: "CARD",
+        paymentMethod: communityWalletFundingMethod,
         ownership: "COMMUNITY",
       });
 
@@ -1537,6 +1539,27 @@ const Community = () => {
                     required
                     className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
+                </div>
+                <div>
+                  <label
+                    htmlFor="communityWalletFundingMethod"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
+                    Payment Method
+                  </label>
+
+                  <select
+                    id="communityWalletFundingMethod"
+                    value={communityWalletFundingMethod}
+                    onChange={(event) =>
+                      setCommunityWalletFundingMethod(event.target.value)
+                    }
+                    disabled={communityWalletFundingLoading}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="CARD">Card</option>
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                  </select>
                 </div>
 
                 {communityWalletFundingError && (
